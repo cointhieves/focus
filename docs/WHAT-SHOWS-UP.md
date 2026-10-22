@@ -126,7 +126,8 @@ the task to the bottom of its group.
   for 1 business hour, then amber, red at 2. All four are settings.
 - **Sync:** Jira every 15 seconds, Slack every 30 seconds.
 - **Order:** new or popped items first (deadlines, then Slack, then Jira), each
-  oldest-first; then everything else by how long it has waited; then skipped items;
+  oldest-first; then everything else by how long it has waited, except that tasks
+  without a deadline (and their groups) come after Jira and Slack; then skipped items;
   then boomeranged items.
 - **Drag to reorder:** a row you drag stays where you dropped it, with normal ordering
   carrying on around it (new items slot in by the rules above). It keeps its spot even if

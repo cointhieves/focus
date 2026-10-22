@@ -38,7 +38,8 @@ private let all = Set(SlackKind.all)
 
 @Test func slackPopsOnceAndMoreMessagesDoNotRePop() throws {
     let s = try tempStore()
-    try s.addIdea("older idea", now: Date(timeIntervalSince1970: 1))
+    // An older Slack item sits first, so the new item's pop to the front is visible.
+    try s.applySlack([st("dm:C0", marker: "0", since: Date(timeIntervalSince1970: 1))], answered: [], kinds: all)
     #expect(try s.applySlack([st("dm:C1", marker: "1")], answered: [], kinds: all) == ["dm:C1"])
     try s.skip(try #require(try s.queue().first { $0.externalId == "dm:C1" }?.id))   // push it back
     // More messages arrive: marker changes, no pop, clock start unchanged.
@@ -54,9 +55,10 @@ private let all = Set(SlackKind.all)
     try s.applySlack([st("dm:C1", marker: "1")], answered: [], kinds: all)
     try s.applySlack([], answered: ["dm:C1"], kinds: all)
     #expect(try s.queue().isEmpty)
-    try s.addIdea("something else", now: Date(timeIntervalSince1970: 1))   // so a pop is visible
+    // An older Slack item sits first, so the pop is visible.
+    try s.applySlack([st("dm:C0", marker: "0", since: Date(timeIntervalSince1970: 1))], answered: [], kinds: all)
     #expect(try s.applySlack([st("dm:C1", marker: "3", since: Date(timeIntervalSince1970: 9_000))], answered: [], kinds: all) == ["dm:C1"])
-    #expect(try s.queue().first?.waitingSince == Date(timeIntervalSince1970: 9_000))
+    #expect(try s.queue().first { $0.externalId == "dm:C1" }?.waitingSince == Date(timeIntervalSince1970: 9_000))
 }
 
 @Test func slackUnseenItemsStayAndKindsFilter() throws {

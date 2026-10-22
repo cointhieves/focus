@@ -242,3 +242,17 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     try s.deleteJiraItems()
     #expect(try s.queue().isEmpty)
 }
+
+// Untimed tasks sort after Jira/Slack in the age line, even when older; a task with a
+// deadline stays mixed in by age.
+@Test func untimedTasksSortAfterJiraAndSlack() throws {
+    let s = try Store(path: tempStorePath())
+    let old = Date().addingTimeInterval(-10 * 86_400)
+    _ = try s.addIdea("old untimed task", now: old)
+    _ = try s.addIdea("timed task in 3 hours", now: old)
+    let j = JiraTicketState(key: "ABC-1", summary: "ticket", myLastComment: Date().addingTimeInterval(-86_400),
+                            waitingOnMe: false, changeMarker: "c1")
+    try s.applyJira([j], inScopeKeys: ["ABC-1"], site: nil)
+    let order = try s.queue().map { $0.source == .jira ? "jira" : $0.title }
+    #expect(order == ["timed task", "jira", "old untimed task"])
+}

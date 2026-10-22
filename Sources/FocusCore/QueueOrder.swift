@@ -26,11 +26,17 @@ public enum QueueOrder {
             case 2: return (a.backSeq ?? 0) < (b.backSeq ?? 0)
             case 3: return a.snoozedUntil! < b.snoozedUntil!
             default:
+                // Nobody is waiting on an untimed task, so those come after Jira and Slack
+                // (and after tasks with a deadline); a group heading counts as untimed.
+                let ua = untimedTask(a), ub = untimedTask(b)
+                if ua != ub { return ub }
                 let ka = ageKey(a), kb = ageKey(b)
                 return ka != kb ? ka < kb : a.id < b.id
             }
         }
     }
+
+    static func untimedTask(_ item: Item) -> Bool { item.source == .idea && item.dueAt == nil }
 
     /// Puts manually placed items back where they were dropped: each (in drop order) goes
     /// just before its anchor item; anchor 0 means the end. If the anchor isn't in the

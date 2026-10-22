@@ -15,6 +15,11 @@ tool drives the same queue, which is handy for scripts and AI agents.
 
 Most recent first. To update, pull the latest code and run `make install` again.
 
+**October 22, 2026**
+- **Your own to-dos sit below what people are waiting on.** Tasks without a deadline (and
+  their groups) now come after your Jira tickets and Slack messages, however old they are.
+  Tasks with a deadline still sit in with everything else and jump up when they're due.
+
 **October 15, 2026**
 - **Slack opens in the Slack app.** Clicking a Slack item opens it straight in the Slack
   desktop app, at the right message or thread, without leaving a "Launching…" tab in your
