@@ -253,6 +253,8 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let j = JiraTicketState(key: "ABC-1", summary: "ticket", myLastComment: Date().addingTimeInterval(-86_400),
                             waitingOnMe: false, changeMarker: "c1")
     try s.applyJira([j], inScopeKeys: ["ABC-1"], site: nil)
+    _ = try s.addIdea("sooner task in 1 hour", now: old.addingTimeInterval(60))
     let order = try s.queue().map { $0.source == .jira ? "jira" : $0.title }
-    #expect(order == ["timed task", "jira", "old untimed task"])
+    // All tasks after Jira/Slack; among tasks, deadlines soonest first, then untimed by age.
+    #expect(order == ["jira", "sooner task", "timed task", "old untimed task"])
 }

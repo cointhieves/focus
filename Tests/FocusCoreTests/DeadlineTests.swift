@@ -125,3 +125,38 @@ private func today(_ h: Int, _ m: Int = 0) -> Date {
     #expect(Deadline.parse("notes on Monday's outage review", now: today(9), calendar: cal).due == nil)
     #expect(Deadline.parse("follow up since tuesday", now: today(9), calendar: cal).due == nil)
 }
+
+@Test func clockTimesWithoutColon() {
+    let now = today(9, 0)
+    // The system date reader resolves a bare hour against the real clock (the next 11:30,
+    // AM or PM), so check the clock time it read rather than a fixed day.
+    func hm(_ t: String) -> (Int, Int)? {
+        Deadline.parse(t, now: now, calendar: cal).due.map { (cal.component(.hour, from: $0) % 12, cal.component(.minute, from: $0)) }
+    }
+    #expect(hm("check epics by 1130")! == (11, 30))
+    #expect(hm("standup at 930")! == (9, 30))
+    #expect(hm("deploy at 1530")! == (3, 30))
+    #expect(Deadline.parse("call by 1130am", now: now, calendar: cal).due.map { cal.component(.hour, from: $0) } == 11)
+    let plain = Deadline.parse("look at ticket 1130", now: now, calendar: cal)
+    #expect(plain.due == nil && plain.title == "look at ticket 1130")
+}
+
+@Test func inDaysAndWeeks() {
+    let now = today(10, 0)
+    let r = Deadline.parse("check the ML change in 6 days", now: now, endOfDayHour: 17, calendar: cal)
+    #expect(r.title == "check the ML change")
+    #expect(r.due == cal.date(byAdding: .day, value: 6, to: today(17, 0)))
+    #expect(Deadline.parse("review in 2 weeks", now: now, endOfDayHour: 17, calendar: cal).due
+            == cal.date(byAdding: .day, value: 14, to: today(17, 0)))
+}
+
+@Test func dayOfMonthOrdinals() {
+    // Fixed date: Oct 22 2026, 10:00 local.
+    let now = cal.date(from: DateComponents(year: 2026, month: 10, day: 22, hour: 10))!
+    let r = Deadline.parse("check in on cribl edge on the 27th", now: now, endOfDayHour: 17, calendar: cal)
+    #expect(r.title == "check in on cribl edge")
+    #expect(r.due == cal.date(from: DateComponents(year: 2026, month: 10, day: 27, hour: 17)))
+    // Already past this month: next month.
+    #expect(Deadline.parse("pay invoice by the 3rd", now: now, endOfDayHour: 17, calendar: cal).due
+            == cal.date(from: DateComponents(year: 2026, month: 11, day: 3, hour: 17)))
+}

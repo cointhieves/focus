@@ -28,7 +28,27 @@ public enum Deadline {
     /// (`endOfDayHour`). Returns the original text and nil when no deadline is found.
     public static func parse(_ text: String, now: Date = Date(), endOfDayHour: Double = 17,
                              calendar: Calendar = .current) -> (title: String, due: Date?) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = normalizeClockTimes(text.trimmingCharacters(in: .whitespacesAndNewlines))
+
+        // "in 3 days" / "in 2 weeks": the end of the workday that many days out.
+        let relDays = try! NSRegularExpression(pattern: #"\s*\bin\s+(\d+)\s*(d|day|days|w|wk|wks|week|weeks)\b"#,
+                                               options: .caseInsensitive)
+        let ns0 = trimmed as NSString
+        if let m = relDays.firstMatch(in: trimmed, range: NSRange(location: 0, length: ns0.length)),
+           let n = Int(ns0.substring(with: m.range(at: 1))) {
+            let days = ns0.substring(with: m.range(at: 2)).lowercased().hasPrefix("w") ? n * 7 : n
+            let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now
+            return (clean(ns0.replacingCharacters(in: m.range, with: "")), day.addingTimeInterval(endOfDayHour * 3600))
+        }
+
+        // "on the 27th" / "by the 3rd": that day this month, or next month if it has passed.
+        let ordinal = try! NSRegularExpression(pattern: #"\s*\b(?:on|by)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s*$"#,
+                                               options: .caseInsensitive)
+        if let m = ordinal.firstMatch(in: trimmed, range: NSRange(location: 0, length: ns0.length)),
+           let dom = Int(ns0.substring(with: m.range(at: 1))), (1...31).contains(dom),
+           let due = Self.dayOfMonth(dom, endOfDayHour: endOfDayHour, now: now, calendar: calendar) {
+            return (clean(ns0.replacingCharacters(in: m.range, with: "")), due)
+        }
 
         // "in 30 minutes" / "in 2 hours": the system date detector does not handle these.
         let relative = try! NSRegularExpression(
@@ -65,6 +85,32 @@ public enum Deadline {
             return (clean(ns.substring(to: m.range.location)), r.due)
         }
         return (trimmed, nil)
+    }
+
+    /// "1130" / "930am" after by/at/on becomes "11:30" / "9:30am": the system date reader
+    /// needs the colon. Numbers elsewhere ("ticket 1130") are left alone.
+    static func normalizeClockTimes(_ text: String) -> String {
+        let re = try! NSRegularExpression(pattern: #"\b(by|at|on)(\s+)([01]?\d|2[0-3])([0-5]\d)(\s*(?:am|pm))?\b"#,
+                                          options: .caseInsensitive)
+        return re.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text),
+                                           withTemplate: "$1$2$3:$4$5")
+    }
+
+    /// End of the workday on `day` of this month, or next month if that's already past (or
+    /// the day doesn't exist this month).
+    static func dayOfMonth(_ day: Int, endOfDayHour: Double, now: Date, calendar: Calendar) -> Date? {
+        var c = calendar.dateComponents([.year, .month], from: now)
+        for _ in 0..<3 {
+            c.day = day
+            if let d = calendar.date(from: c), calendar.component(.day, from: d) == day {
+                let due = calendar.startOfDay(for: d).addingTimeInterval(endOfDayHour * 3600)
+                if due > now { return due }
+            }
+            c.day = 1
+            guard let next = calendar.date(from: c).flatMap({ calendar.date(byAdding: .month, value: 1, to: $0) }) else { return nil }
+            c = calendar.dateComponents([.year, .month], from: next)
+        }
+        return nil
     }
 
     /// Reads a date at the very start of `tail`. With `mustReachEnd`, the date must also run

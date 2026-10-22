@@ -11,7 +11,11 @@ import Foundation
 /// 4. Boomeranged (snoozed) items, soonest back first.
 public enum QueueOrder {
     public static func sort(_ items: [Item]) -> [Item] {
-        items.sorted { a, b in
+        // A group heading sorts by its soonest task deadline (its tasks are placed under it).
+        var groupDue: [Int64: Date] = [:]
+        for i in items { if let g = i.groupId, let d = i.dueAt { groupDue[g] = min(groupDue[g] ?? d, d) } }
+        func due(_ i: Item) -> Date? { i.isGroup ? groupDue[i.id] : i.dueAt }
+        return items.sorted { a, b in
             let ta = tier(a), tb = tier(b)
             if ta != tb { return ta < tb }
             switch ta {
@@ -26,17 +30,24 @@ public enum QueueOrder {
             case 2: return (a.backSeq ?? 0) < (b.backSeq ?? 0)
             case 3: return a.snoozedUntil! < b.snoozedUntil!
             default:
-                // Nobody is waiting on an untimed task, so those come after Jira and Slack
-                // (and after tasks with a deadline); a group heading counts as untimed.
-                let ua = untimedTask(a), ub = untimedTask(b)
-                if ua != ub { return ub }
+                // People are waiting on Jira and Slack items, so they come first. Then tasks:
+                // those with a deadline, soonest first, then the rest by age. (A deadline
+                // still pops to the very top when its warning fires.)
+                let ta = a.source == .idea, tb = b.source == .idea
+                if ta != tb { return tb }
+                if ta {
+                    switch (due(a), due(b)) {
+                    case let (x?, y?) where x != y: return x < y
+                    case (_?, nil): return true
+                    case (nil, _?): return false
+                    default: break
+                    }
+                }
                 let ka = ageKey(a), kb = ageKey(b)
                 return ka != kb ? ka < kb : a.id < b.id
             }
         }
     }
-
-    static func untimedTask(_ item: Item) -> Bool { item.source == .idea && item.dueAt == nil }
 
     /// Puts manually placed items back where they were dropped: each (in drop order) goes
     /// just before its anchor item; anchor 0 means the end. If the anchor isn't in the

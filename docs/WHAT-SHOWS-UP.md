@@ -77,8 +77,11 @@ your last message and the newest message you reacted to.
 
 Tasks are items you add yourself. A deadline is set when the text contains:
 
-- **"by …"** anywhere: "by 5pm", "by Friday 3pm", "by tomorrow".
-- **"in …"**: "in 30 minutes", "in 2 hours".
+- **"by …"** anywhere: "by 5pm", "by 1130am", "by Friday 3pm", "by tomorrow", "by the 27th".
+- **"in …"**: "in 30 minutes", "in 2 hours", "in 3 days", "in 2 weeks" (days and weeks
+  mean the end of your workday on that day).
+- **A day of the month** after "on" or "by": "on the 27th" is this month, or next month
+  if that day has passed. A time written without a colon ("at 1130") reads as 11:30.
 - **A day or time at the end**, after "on" or "at", or starting with today, tomorrow or a
   weekday: "call Sam tomorrow at 10am", "check in on Wednesday", "send report Friday".
   A date mid-sentence, or after "from", "since", "last", "about" or "of" ("notes from
@@ -126,8 +129,8 @@ the task to the bottom of its group.
   for 1 business hour, then amber, red at 2. All four are settings.
 - **Sync:** Jira every 15 seconds, Slack every 30 seconds.
 - **Order:** new or popped items first (deadlines, then Slack, then Jira), each
-  oldest-first; then everything else by how long it has waited, except that tasks
-  without a deadline (and their groups) come after Jira and Slack; then skipped items;
+  oldest-first; then Jira and Slack by how long they've waited; then your tasks (tasks
+  with a deadline soonest first, a group by its soonest task, then the rest by age); then skipped items;
   then boomeranged items.
 - **Drag to reorder:** a row you drag stays where you dropped it, with normal ordering
   carrying on around it (new items slot in by the rules above). It keeps its spot even if
